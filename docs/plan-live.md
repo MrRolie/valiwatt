@@ -12,6 +12,13 @@ His go on this plan, as carded:
 The live record is new and separate: its own freeze tag, its own log. It is not a departure from `rules-frozen-v2`,
 and it changes nothing in v2's 2024 and 2025 records.
 
+## Status, 2026-12-01
+Hydro-Québec's demand feed (`demande-electricite-quebec`) has published nothing since 2026-11-17 14:30 UTC, with no
+notice; its other datasets still update. The 11-18 issue was partial, and every issue from 11-19 on, 12-01 included,
+is missed for want of inputs. The verdict period opened as declared below: its missed days are counted and never
+imputed. Whether to shift its start is the owner's open question; Hydro-Québec's open-data team was asked on
+2026-11-24 whether the missing hours will be restored.
+
 ## Why this shape
 - Every year 2020–2025 has been seen, so no held-out year remains for a changed rule. A forecast issued before its
   demand exists is the only clean test left, and the live page produces one every day.
