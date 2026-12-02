@@ -6,6 +6,7 @@ from __future__ import annotations
 import gzip
 import json
 import sys
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -22,6 +23,14 @@ CAPTURE = REPO_ROOT / "data" / "live" / "capture"
 WAIT = pd.Timedelta(minutes=25)
 
 
+def capture_body(path: Path) -> bytes:
+    """A capture's response body. Since 2026-12-01 the API sometimes answers with a gzipped body and no
+    Content-Encoding header, which the capture stored as is inside its own gzip: such a file holds the same JSON one
+    layer deeper. The raw files stay as captured."""
+    body = gzip.decompress(path.read_bytes())
+    return gzip.decompress(body) if body[:2] == b"\x1f\x8b" else body
+
+
 def captured_readings(origin: pd.Timestamp | None = None, since: pd.Timestamp | None = None) -> pd.DataFrame:
     """Every 15-minute reading captured, the newest capture's value where two disagree; only readings stamped at or
     before `origin` when given. `since`: read only the captures taken at or after it (by the file's own UTC stamp), for
@@ -30,7 +39,7 @@ def captured_readings(origin: pd.Timestamp | None = None, since: pd.Timestamp | 
     for path in sorted(CAPTURE.glob("*.json.gz")):
         if since is not None and pd.Timestamp(path.name.split(".")[0]) < pd.Timestamp(since).tz_convert("UTC"):
             continue
-        rows = json.loads(gzip.decompress(path.read_bytes()))
+        rows = json.loads(capture_body(path))
         if rows:
             df = pd.DataFrame(rows)
             parts.append(pd.DataFrame({"ts_utc": pd.to_datetime(df["date"], utc=True),

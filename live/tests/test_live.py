@@ -148,3 +148,21 @@ def test_three_equal_readings_are_kept():
     ts = pd.date_range("2026-11-13T14:15Z", periods=4, freq="15min")
     h = hourly(pd.DataFrame({"ts_utc": ts, "mw": [5.0, 5.0, 5.0, 6.0]}))
     assert h["mw"].tolist() == [5.25]
+
+
+def test_a_capture_gzipped_twice_reads_like_one_gzipped_once(tmp_path, monkeypatch):
+    """Since 2026-12-01 the API sometimes sends a gzipped body without saying so; the capture stored it inside its own
+    gzip. Both shapes read the same readings, and the raw files are left as captured."""
+    import gzip
+    import json
+
+    import live.daily as daily
+
+    monkeypatch.setattr(daily, "CAPTURE", tmp_path)
+    once = json.dumps([{"date": "2026-11-17T14:00:00+00:00", "valeurs_demandetotal": 24000.0}]).encode()
+    twice = json.dumps([{"date": "2026-11-17T14:15:00+00:00", "valeurs_demandetotal": 24507.0}]).encode()
+    (tmp_path / "20261117T141001Z.json.gz").write_bytes(gzip.compress(once))
+    (tmp_path / "20261117T142501Z.json.gz").write_bytes(gzip.compress(gzip.compress(twice)))
+    r = daily.captured_readings()
+    assert r["mw"].tolist() == [24000.0, 24507.0]
+    assert gzip.decompress((tmp_path / "20261117T142501Z.json.gz").read_bytes())[:2] == b"\x1f\x8b"
