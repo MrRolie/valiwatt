@@ -12,11 +12,13 @@ His go on this plan, as carded:
 The live record is new and separate: its own freeze tag, its own log. It is not a departure from `rules-frozen-v2`,
 and it changes nothing in v2's 2024 and 2025 records.
 
-## Status, 2026-12-03
-Hydro-Québec's demand feed (`demande-electricite-quebec`) has published nothing since 2026-11-17 14:30 UTC, with no
-notice; its other datasets still update. The 11-18 issue was partial, and every issue from 11-19 on, 12-01 to 12-03
-included, is missed for want of inputs. Hydro-Québec's open-data team was asked on 2026-11-24 whether the missing hours
-will be restored; no reply so far.
+## Status, 2026-12-04
+Hydro-Québec's demand feed (`demande-electricite-quebec`) published nothing from 2026-11-17 14:30 UTC to 2026-12-04
+18:19 UTC, with no notice; its other datasets kept updating. It came back holding readings from 2026-12-03 00:00 EST
+on: the hours between were not restored. The 11-18 issue was partial, and every issue from 11-19 to 12-09 is missed for
+want of inputs: an issue reads the same hours a day and a week before, and the first day whose week-before hours were
+captured is 12-10. Hydro-Québec's open-data team was asked on 2026-11-24 whether the missing hours will be restored; no
+reply so far.
 
 The owner's ruling, 2026-12-03: keep waiting. The verdict period stays 2026-12-01 to 2027-03-31 as declared below; its
 missed days are counted and never imputed. Neither the start nor the end moves, and no stand-in input is used.
