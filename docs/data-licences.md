@@ -80,7 +80,7 @@ Source: <https://climate.weather.gc.ca/index_e.html>
 
 Source: <https://climate.weather.gc.ca/prods_servs/attachment1_e.html>
 
-> Date modified: 2026-10-22
+> Date modified: 2026-11-30
 
 > The Government of Canada (Environment and Climate Change Canada) is the owner of all intellectual property rights
 > (including copyright) of this Software and Data Product. You are granted a limited, non-exclusive, non-assignable
@@ -181,7 +181,7 @@ The Meteorological Service of Canada publishes its own end-use licence for ECCC'
 observations are served by its GeoMet API (the `climate-hourly` collection above); `tests/test_live_sources.py`
 checks that both routes return the same temperatures for a sample day.
 
-Source: <https://eccc-msc.github.io/open-data/licence/readme_en/>
+Source: <https://eccc-msc.github.io/open-data/en/licence/>
 
 > Version 2.1.1 - August 2026
 
