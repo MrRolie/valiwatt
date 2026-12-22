@@ -166,3 +166,41 @@ def test_a_capture_gzipped_twice_reads_like_one_gzipped_once(tmp_path, monkeypat
     r = daily.captured_readings()
     assert r["mw"].tolist() == [24000.0, 24507.0]
     assert gzip.decompress((tmp_path / "20261117T142501Z.json.gz").read_bytes())[:2] == b"\x1f\x8b"
+
+
+def test_a_stray_stamp_off_the_quarter_hour_does_not_drop_its_hour(tmp_path, monkeypatch):
+    import gzip
+    import json
+
+    import live.daily as daily
+
+    monkeypatch.setattr(daily, "CAPTURE", tmp_path)
+    rows = [("05:15", 10.0), ("05:30", 20.0), ("05:45", 30.0), ("05:50", 999.0), ("06:00", 40.0)]
+    (tmp_path / "20261217T061001Z.json.gz").write_bytes(gzip.compress(json.dumps(
+        [{"date": f"2026-12-17T{t}:00+00:00", "valeurs_demandetotal": v} for t, v in rows]).encode()))
+    h = daily.hourly(daily.captured_readings())
+    assert h["ts_utc"].tolist() == [pd.Timestamp("2026-12-17T06:00Z")] and h["mw"].tolist() == [25.0]
+
+
+def test_stray_stamps_are_kept_in_an_hour_without_its_four_quarter_hours(tmp_path, monkeypatch):
+    import gzip
+    import json
+
+    import live.daily as daily
+
+    monkeypatch.setattr(daily, "CAPTURE", tmp_path)
+    rows = [("05:05", 10.0), ("05:15", None), ("05:20", 20.0), ("05:30", None), ("05:35", 30.0), ("05:50", 40.0)]
+    (tmp_path / "20261217T061001Z.json.gz").write_bytes(gzip.compress(json.dumps(
+        [{"date": f"2026-12-17T{t}:00+00:00", "valeurs_demandetotal": v} for t, v in rows]).encode()))
+    assert daily.hourly(daily.captured_readings())["mw"].tolist() == [25.0]
+
+
+def test_the_issue_waits_for_the_last_hour_but_never_past_the_last_attempt():
+    from live.daily import last_hour_pending
+    o = pd.Timestamp("2026-12-22T05:00Z")
+    without = pd.DataFrame({"ts_utc": [o - pd.Timedelta(hours=1)]})
+    with_it = pd.DataFrame({"ts_utc": [o - pd.Timedelta(hours=1), o]})
+    at = lambda m: o + pd.Timedelta(minutes=m)  # noqa: E731
+    assert last_hour_pending(without, o, at(30)) and last_hour_pending(without, o, at(40))
+    assert not last_hour_pending(without, o, at(50))  # the last cron attempt before the 01:00 deadline
+    assert not last_hour_pending(with_it, o, at(30))

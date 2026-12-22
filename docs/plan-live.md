@@ -23,6 +23,20 @@ reply so far.
 Issues resumed 2026-12-10: issued in full (24 hours) at 00:30 EST, its hash pushed, and line 3's updates issued and
 pushed every hour from k = 1.
 
+Two reading faults, fixed 2026-12-22 (`live/daily.py`); the frozen models and the logged issues are unchanged, and the
+input rules gain one line ("The live inputs", stray stamps):
+- The feed also carries stray stamps off the quarter hour (7 from 12-17 to 12-20). One stray made five readings of an
+  hour's four, and the hour was dropped: 12-18 went out without its first two hours and 12-21 without two evening hours,
+  and four measured hours were left out of the scoring. A stray is now left out of an hour that has its four quarter-hour readings, so
+  those four measured hours count again.
+- On 12-12, 12-13, 12-15, 12-16, 12-18, 12-19 and 12-22 the 00:30 attempt ran before D−1's last hour was in the feed
+  and went out without D's last hour. The issue now waits for that hour, up to the 00:50 attempt, then goes out with
+  the hours it has.
+
+The blank hours stay blank. From 2026-12-22 a daily check (`live/check.py`) reports a day that is missed, partial or
+without its hash pushed by the deadline, and the hourly updates the day before lost. It runs while a session holds
+`scripts/live-watch.sh`; after a report or a restart it must be started again.
+
 The owner's ruling, 2026-12-03: keep waiting. The verdict period stays 2026-12-01 to 2027-03-31 as declared below; its
 missed days are counted and never imputed. Neither the start nor the end moves, and no stand-in input is used.
 
@@ -82,7 +96,8 @@ band centred near +3 % below −11 °C and near +1.3 % above 10 °C, so one fact
   00:22 EST), stalls in outages, and backfills an outage with one repeated value. Input rules, declared before any
   outcome: a run of four or more identical consecutive readings is a fill and is blank; an hour short of four
   readings is missing; an issue forecasts the hours whose inputs exist and leaves the others blank (counted, never
-  imputed); a day with no hour forecast is missed. The NBM's newest run was in the archive within two hours of its
+  imputed); a day with no hour forecast is missed. Added 2026-12-22, after the first outcomes: a reading stamped off
+  the quarter hour is left out of an hour that has its four quarter-hour readings; any other hour is read as before. The NBM's newest run was in the archive within two hours of its
   run time (2026-11-13), as v2's availability rule assumes.
 - **The daily issue:** v2's origin, D 00:00 EST (`features.day_origin`), from demand through D−1's last hour and the
   newest NBM run available by then. The issue runs a few minutes after midnight, once D−1's last hour is in the feed,

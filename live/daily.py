@@ -21,6 +21,8 @@ from valiwatt.sources.nbm import AVAILABILITY_LAG
 CAPTURE = REPO_ROOT / "data" / "live" / "capture"
 # The issue waits this long after the origin: the feed runs ~22 min behind (measured 2026-11-13).
 WAIT = pd.Timedelta(minutes=25)
+# Until then an attempt whose D-1 last hour is not in the feed leaves the issue to the next one (cron, every 10 min).
+LAST_WAIT = pd.Timedelta(minutes=45)
 
 
 def capture_body(path: Path) -> bytes:
@@ -48,6 +50,12 @@ def captured_readings(origin: pd.Timestamp | None = None, since: pd.Timestamp | 
     if not parts:
         return pd.DataFrame(columns=["ts_utc", "mw"])
     r = pd.concat(parts).sort_values(["ts_utc", "capture"]).drop_duplicates("ts_utc", keep="last")
+    # The feed also carries stray stamps off the quarter hour (00:50, 20:05: 7 from 2026-12-17 to 12-20). In an hour
+    # that has its four quarter-hour readings a stray would make five, and hourly() would drop the hour: it is left out.
+    # Any other hour is read as before.
+    grid = r["ts_utc"] == r["ts_utc"].dt.floor("15min")
+    hour = r["ts_utc"].dt.ceil("h")
+    r = r[grid | ((grid & r["mw"].notna()).groupby(hour).transform("sum") < 4)]
     if origin is not None:
         r = r[r["ts_utc"] <= pd.Timestamp(origin)]
     return r[["ts_utc", "mw"]].reset_index(drop=True)
@@ -151,6 +159,12 @@ def lst_today(now: pd.Timestamp) -> pd.Timestamp:
     return (pd.Timestamp(now) + LST_OFFSET).tz_convert(None).normalize()
 
 
+def last_hour_pending(hours: pd.DataFrame, origin: pd.Timestamp, now: pd.Timestamp) -> bool:
+    """D-1's last hour is not in the feed yet and a later attempt still precedes the deadline: the issue waits for it
+    (docs/plan-live.md, "The daily issue"). From LAST_WAIT on, the issue goes out with the hours it has."""
+    return now < origin + LAST_WAIT and origin not in set(hours["ts_utc"])
+
+
 def run_issue() -> int:
     """Issue today's forecasts (cron, a few minutes after 00:00 EST): log them, commit their hash. Any failure before
     the deadline is logged as a missed day with its reason."""
@@ -171,7 +185,10 @@ def run_issue() -> int:
         return 0
     try:
         official, rule = load_frozen(tagged=True)
-        raw = pd.concat([history(), hourly(captured_readings(o))], ignore_index=True)
+        captured = hourly(captured_readings(o))
+        if last_hour_pending(captured, o, now):
+            return 0
+        raw = pd.concat([history(), captured], ignore_index=True)
         rows = rows_for(day, raw, live_runs(o))
         out = issue(official, rule, rows)
         if not np.isfinite(out["official"]).any():
