@@ -10,7 +10,7 @@ ts=$(date -u +%Y%m%dT%H%M%SZ)
 url="https://donnees.hydroquebec.com/api/explore/v2.1/catalog/datasets/evenements-pointe/exports/json"
 tmp=$(mktemp)
 if curl -fsS --compressed --max-time 60 "$url" -o "$tmp" && [ -s "$tmp" ]; then
-  gzip -c "$tmp" > "$out/.$ts.json.gz.part" && mv "$out/.$ts.json.gz.part" "$out/$ts.json.gz"
+  gzip -c "$tmp" > "$out/.$ts.json.gz.part" && sync "$out/.$ts.json.gz.part" && mv "$out/.$ts.json.gz.part" "$out/$ts.json.gz"
 else
   echo "$ts fetch failed" >> "$out/failures.log"
 fi

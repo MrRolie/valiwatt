@@ -204,3 +204,20 @@ def test_the_issue_waits_for_the_last_hour_but_never_past_the_last_attempt():
     assert last_hour_pending(without, o, at(30)) and last_hour_pending(without, o, at(40))
     assert not last_hour_pending(without, o, at(50))  # the last cron attempt before the 01:00 deadline
     assert not last_hour_pending(with_it, o, at(30))
+
+
+def test_a_capture_cut_short_is_skipped_but_never_all_of_them(tmp_path, monkeypatch, capsys):
+    import gzip
+    import json
+
+    import live.daily as daily
+
+    monkeypatch.setattr(daily, "CAPTURE", tmp_path)
+    whole = gzip.compress(json.dumps([{"date": "2026-12-31T04:30:00+00:00", "valeurs_demandetotal": 28000.0}]).encode())
+    (tmp_path / "20261231T045001Z.json.gz").write_bytes(b"")
+    (tmp_path / "20261231T045501Z.json.gz").write_bytes(whole[:30])
+    with pytest.raises(RuntimeError, match="no capture is readable"):
+        daily.captured_readings()
+    (tmp_path / "20261231T044001Z.json.gz").write_bytes(whole)
+    assert daily.captured_readings()["mw"].tolist() == [28000.0]
+    assert "20261231T045001Z" in capsys.readouterr().err

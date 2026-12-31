@@ -6,6 +6,7 @@ from __future__ import annotations
 import gzip
 import json
 import sys
+import zlib
 from pathlib import Path
 
 import numpy as np
@@ -37,17 +38,27 @@ def captured_readings(origin: pd.Timestamp | None = None, since: pd.Timestamp | 
     """Every 15-minute reading captured, the newest capture's value where two disagree; only readings stamped at or
     before `origin` when given. `since`: read only the captures taken at or after it (by the file's own UTC stamp), for
     callers that need recent hours only; the midnight issue reads them all."""
-    parts = []
+    parts, damaged = [], []
     for path in sorted(CAPTURE.glob("*.json.gz")):
         if since is not None and pd.Timestamp(path.name.split(".")[0]) < pd.Timestamp(since).tz_convert("UTC"):
             continue
-        rows = json.loads(capture_body(path))
+        try:
+            rows = json.loads(capture_body(path))
+        except (EOFError, gzip.BadGzipFile, zlib.error, ValueError) as e:
+            # A restart can cut a capture short (an empty file, 2026-12-30 23:50 EST). The captures around it hold the
+            # same readings, the feed keeping about two days, so it is skipped and said, never fatal.
+            damaged.append(f"{path.name}: {type(e).__name__}")
+            continue
         if rows:
             df = pd.DataFrame(rows)
             parts.append(pd.DataFrame({"ts_utc": pd.to_datetime(df["date"], utc=True),
                                        "mw": pd.to_numeric(df["valeurs_demandetotal"], errors="coerce"),
                                        "capture": path.name}))
+    if damaged:
+        print(f"unreadable captures skipped: {', '.join(damaged)}", file=sys.stderr)
     if not parts:
+        if damaged:
+            raise RuntimeError("no capture is readable")
         return pd.DataFrame(columns=["ts_utc", "mw"])
     r = pd.concat(parts).sort_values(["ts_utc", "capture"]).drop_duplicates("ts_utc", keep="last")
     # The feed also carries stray stamps off the quarter hour (00:50, 20:05: 7 from 2026-12-17 to 12-20). In an hour

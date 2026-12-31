@@ -11,7 +11,7 @@ for d in production-electricite-quebec importations-exportations-avec-transits; 
   url="https://donnees.hydroquebec.com/api/explore/v2.1/catalog/datasets/$d/exports/json"
   tmp=$(mktemp)
   if curl -fsS --compressed --max-time 60 "$url" -o "$tmp" && [ -s "$tmp" ]; then
-    gzip -c "$tmp" > "$out/.$d-$ts.json.gz.part" && mv "$out/.$d-$ts.json.gz.part" "$out/$d-$ts.json.gz"
+    gzip -c "$tmp" > "$out/.$d-$ts.json.gz.part" && sync "$out/.$d-$ts.json.gz.part" && mv "$out/.$d-$ts.json.gz.part" "$out/$d-$ts.json.gz"
   else
     echo "$ts $d fetch failed" >> "$out/failures.log"
   fi
